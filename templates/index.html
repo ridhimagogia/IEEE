@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Route System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+
+<body>
+
+    <h2>Smart Route Decision System</h2>
+
+    <div class="form-wrapper">
+        <input type="text" id="start" placeholder="Start Location">
+        <input type="text" id="end" placeholder="Destination">
+        <select id="mode">
+            <option value="fast">Fastest Mode</option>
+            <option value="safe">Safety Mode</option>
+        </select>
+        <button onclick="getData()">Get Recommendation</button>
+    </div>
+
+    <div id="result"></div>
+
+    <script>
+        async function getData() {
+            const btn = document.querySelector("button");
+            btn.disabled = true;
+            document.getElementById("result").innerHTML = "Fetching route...";
+
+            const start = document.getElementById("start").value;
+            const end = document.getElementById("end").value;
+            const mode = document.getElementById("mode").value;
+
+            try {
+                const res = await fetch("/get-routes", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        source: start,
+                        destination: end,
+                        mode: mode,
+                        time: "day"
+                    })
+                });
+
+                if (!res.ok) {
+                    document.getElementById("result").innerHTML = "Server error";
+                    return;
+                }
+
+                const data = await res.json();
+
+                if (data.error) {
+                    document.getElementById("result").innerHTML = data.error;
+                    return;
+                }
+
+                const best = data.best_route;
+
+                document.getElementById("result").innerHTML = `
+                <div style="text-align:left; display:inline-block;">
+                <h3>Best Route: ${best.name}</h3>
+                <p>Distance: ${best.distance.toFixed(2)} km</p>
+                <p>Base Travel Time: ${best.base_time.toFixed(2)} mins</p>
+                <p>Extra Delay: ${best.delay} mins</p>
+                <p>Total Time: ${(best.base_time + best.delay).toFixed(2)} mins</p>
+                <p>Traffic: ${best.traffic}</p>
+                <p>Safety Score: ${best.safety}/100</p>
+                </div>
+
+            `;
+
+            } catch (err) {
+                document.getElementById("result").innerHTML = "Network error. Is the server running?";
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+
+</body>
+
+</html>
